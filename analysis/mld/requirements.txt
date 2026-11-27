@@ -1,0 +1,8 @@
+# The MLD sampler's environment (Python 3.11.5). It is separate because ARMOR3D is netCDF-4 and the
+# analysis environment has no reader for it; the analysis reads only the CSV the sampler writes.
+h5netcdf==1.8.2
+h5py==3.16.0
+numpy==2.4.6
+pandas==3.1.0
+scipy==1.17.1
+xarray==2026.9.0

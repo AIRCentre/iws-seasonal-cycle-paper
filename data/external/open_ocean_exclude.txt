@@ -1,0 +1,36 @@
+# Open-ocean denominator: marginal/enclosed seas excluded from World Seas IHO v3.
+# One NAME per line, matching the World Seas IHO v3 NAME attribute exactly.
+# Read by figures/python/_isw_maps.py.
+# Blank lines and lines starting with # are ignored.
+Mediterranean Sea - Eastern Basin
+Mediterranean Sea - Western Basin
+Adriatic Sea
+Aegean Sea
+Alboran Sea
+Balearic (Iberian Sea)
+Ionian Sea
+Ligurian Sea
+Tyrrhenian Sea
+Sea of Marmara
+Strait of Gibraltar
+Black Sea
+Sea of Azov
+Baltic Sea
+Gulf of Bothnia
+Gulf of Finland
+Gulf of Riga
+Kattegat
+Skagerrak
+Red Sea
+Gulf of Aqaba
+Gulf of Suez
+Persian Gulf
+White Sea
+Hudson Bay
+Hudson Strait
+Gulf of California
+Bay of Fundy
+Gulf of St. Lawrence
+Seto Naikai or Inland Sea
+Rio de La Plata
+Gulf of Thailand

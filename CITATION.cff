@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+type: software
+title: "Analysis code for \"Internal solitary waves peak in local summer across the extratropical open ocean\""
+authors:
+  - family-names: Pinelo
+    given-names: João
+    affiliation: "Atlantic International Research Centre (AIR Centre)"
+license: MIT
+repository-code: "https://github.com/AIRCentre/iws-seasonal-cycle-paper"

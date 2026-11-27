@@ -1,0 +1,315 @@
+# Settings for the seasonal stages. The stages read nothing else.
+# The top-level tables are the baseline. [variants] lists every candidate considered,
+# each changing one value. Each value names where it comes from. "Open" marks a value that
+# the study design leaves open or does not define; it is the smallest choice that lets the stage run.
+
+[qc]
+# Quality control (Wang et al. 2019; Torres et al. 2012).
+exclude_polarisation = ["HH"]
+nrcs_floor_db = -22.0
+
+[completeness]
+# Which platforms a day is expected to hold. "span", the baseline: every platform on every date
+# between its first and last vignette in the archive, a date
+# without its vignettes counting 0, so a harvest gap or an outage shortens the day. "present": those
+# with a vignette that day, as first built.
+expected_platforms = "span"
+# Data completeness: inputs of the primary estimate. A vignette lacking one is dropped
+# before the halves rule.
+required = ["oswEcmwfWindSpeed", "oswNrcs"]
+# A usable day holds at least this share of what its platforms usually give in that month.
+usable_day_share = 0.5
+# Each half (days 1-15, 16 to end) needs at least this many usable days.
+min_usable_days_per_half = 10
+# How "usually" is taken: the median daily count per platform and calendar month, over all
+# acquisitions and all years. "year_month" is the first form, per year-month,
+# computed beside it for the trace only.
+typical_over = "calendar_month"
+
+[bands]
+# Bands: 15 degrees, 60S to 60N. Edges south to north; outside them is counted, not used.
+edges = [-60, -45, -30, -15, 0, 15, 30, 45, 60]
+
+[pass_direction]
+# Dawn-dusk orbit. Local solar time below
+# this hour is the morning, descending pass; at or above it, the evening, ascending pass.
+lst_split_hour = 12.0
+
+[years]
+# A year runs July to June. "data" (years before
+# 2021): year 1 is the first July-to-June year that starts at or after the panel's first month, and
+# the months before it are year 0. On the export of 1 November that is July 2021, as before. A year
+# here instead fixes the origin, and must agree with the panel.
+first_july = "data"
+
+[panel]
+# Which part of the panel a run uses. Baseline: the full span, every platform.
+balanced = false
+# For the balanced panel: the July-to-June years with at most
+# balanced_max_missing_months months missing from the panel, so 2021-22, which lost April and May
+# 2022 to the wind processor fault, stays in once its other months are harvested; April and May then
+# hold one year fewer than the other months. A year left out between kept ones is flagged. On the
+# export of 1 November, years 2 to 5 (July 2022 to June 2026): year 1 still lacks six months.
+# [lo, hi] names the years instead.
+balanced_jj_years = "max_missing"
+balanced_max_missing_months = 2
+platforms = "all"
+
+[wind]
+# ECMWF is the primary field. "sar_offset_removed" is the SAR wind with
+# each processor version's mean difference from ECMWF removed, computed on the panel in use.
+field = "ecmwf"
+
+[detectability]
+# The control for wind.
+wind_bin_width = 1.0
+# Winds of 12 m/s and above are pooled into one bin, for both
+# estimators. A positive alone in a sparse high-wind bin left the joint fit with no finite maximum
+# of the likelihood; the refusal after joint_max_iter stays as a backstop.
+pool_from_ms = 12.0
+expectation_cell_deg = 5
+# "One curve per region (tropics, extratropics) and sub-swath". The tropics are the two bands,
+# -15 <= lat < 15, left-closed like the bands.
+curves = "region_subswath"
+tropics_abs_lat = 15.0
+# Open: whether to rescale d to a maximum of 1. O/E is its definition.
+scale = "OE"
+# "joint", the cell-month rates and d fitted together (Poisson,
+# alternating ratios), is the baseline. "one_pass" (E from each vignette's cell-month
+# rate) is a sensitivity test.
+estimator = "joint"
+# Joint fit: stop when no d moves by more than joint_tol times the largest d.
+joint_tol = 1e-10
+joint_max_iter = 20000
+# "fixed" or "bootstrap". Open: the bootstrap resamples datatakes (consecutive
+# imagettes of one pass share weather), and its spread in amplitude is added in quadrature to the
+# spread across years.
+uncertainty = "fixed"
+bootstrap_replicates = 200
+
+[occurrence]
+# Years per month.
+min_years_per_month = 3
+# Uncertainty: standard error across years, with a t-multiplier at this level.
+interval_level = 0.95
+
+[robust]
+# Robust finding: "shuffle" (months shuffled within each July-to-June year), and
+# "harmonic_rotation" (Poisson model with year effects, trend, annual and semiannual
+# harmonics, exposure the sum of d; null by rotating each year's months; Holm across bands).
+# Both are always computed; this names the one whose verdict the run reports as the test.
+# The baseline is the harmonic model with rotation and Holm; shuffle is a reported
+# comparison only.
+gate_form = "harmonic_rotation"
+# Larger than 90% of the null; 95 is the variant.
+percentile = 90
+# 10,000 draws by default. Every stage that draws a null
+# (robust, the within-wind-bin and timing shuffles, the variants) reads this; the synthetic suite
+# reads [synthetic] null_draws.
+null_draws = 10000
+seed = 20261109
+# Sub-swath and pass direction enter as effects, and
+# no cell-year-month is dropped for a missing stratum. Estimated per band within each cell's month
+# (robust.stratum_effects); every rate divides by the adjusted exposure.
+band_combination = "stratum_effects"
+# The cycle is estimated within cells, and the cells are combined with
+# weights fixed for the whole span; the harmonic model gains cell effects. "exposure_weighted" is the
+# design's band rate (band_combination above), reported beside it as a comparison only.
+band_estimator = "cell_fixed_weights"
+# 5-degree cells, as d's expectation; a cell's
+# weight its share of the group's acquisitions over the whole span; an absent cell filled by
+# ratio adjustment, at the present cells' relative level. Centers take the same estimator.
+band_cell_deg = 5
+band_weights = "acquisitions"
+# Open: the statistic is the annual amplitude (half the peak-to-trough
+# range of the fitted annual harmonic, over its mean). The design says "annual range"; the range of
+# the twelve monthly means is reported beside it.
+statistic = "harmonic_amplitude"
+tropical_bands = ["-15to0", "0to15"]
+north_extratropical_bands = ["15to30", "30to45", "45to60"]
+south_extratropical_bands = ["-60to-45", "-45to-30", "-30to-15"]
+# "holds" when the amplitude's interval at this level excludes zero and the phase
+# lies within this many months of the full estimate. The design defines neither.
+holds_level = 0.90
+phase_tolerance_months = 1.5
+# Open: antiphase (the cross-hemisphere test) when two phases are at least
+# 6 - phase_tolerance_months apart.
+# Open: a year's cycle enters the consistency correlation with at least this many months.
+consistency_min_months = 6
+# Fig. 2's zonal profile gives each band's annual mean with a t-interval
+# across July-to-June years at this level (robust/band_annual_mean.csv).
+annual_mean_level = 0.90
+
+[centers]
+# "4d": stage 4d's method (analysis/hotspots/rank_positive_cells.py): exact binomial
+# per H3 cell against the global reviewed-set rate, Benjamini-Hochberg, connected components of
+# elevated cells. "annual_mean_corrected": the same test and grouping on corrected occurrence pooled
+# over the span (positives against the summed detectability, exact Poisson). The key's name is
+# historical: the quantity is not an annual mean (the key is kept, and
+# Fig. 2 maps this quantity, rate_pooled_corrected in centers/cells.csv).
+# "annual_mean_corrected" is the primary rule and the baseline, because it does not
+# depend on timing, so a center cannot be drawn by its own cycle; "4d" is the comparison. The
+# centers figure follows the baseline.
+rule = "annual_mean_corrected"
+h3_res = 2
+fdr_alpha = 0.05
+
+[timing]
+# Timing by place: H3 resolution 2, as the other maps. Minimum positives per cell: 20, 50 the variant.
+h3_res = 2
+min_positives = 20
+# The cell's annual harmonic tested (shuffle form) with Benjamini-Hochberg.
+# A cell is mapped only where q <= fdr_alpha, and
+# every cell is tabulated with its q-value.
+fdr_alpha = 0.05
+
+[sensitivity]
+# The cycle within each 1 m/s ECMWF bin from 3 to 8 m/s, uncorrected.
+wind_bins = [3, 4, 5, 6, 7]
+# Relative azimuth: d by wind bin and by the angle between the radar look and the wind,
+# folded to 0-180 so upwind and downwind stay apart;
+# upwind 0-45, crosswind 45-135, downwind 135-180.
+azimuth_edges = [0, 45, 135, 180]
+
+[misses]
+# Misses: the miss rate among reviewed vignettes in a score range applies to the
+# unreviewed ones of the same range. Finer bins below 0.1, with the
+# scores of reviewed and unreviewed vignettes checked for agreement in each. One rate below 0.1
+# was too coarse. Decades to 1e-4, half-decades to 0.01,
+# then 0.03; the positive rate is flat below 1e-5 and rises about tenfold a decade above it.
+score_edges = [0.0, 1e-5, 1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 0.03, 0.1, 1.0]
+# Bins ending at or below this score may merge; from it up, review is close to a census.
+fine_below = 0.1
+# A bin with fewer reviews than this in its band and season joins the
+# adjacent bin whose reviewed share is closest (sensitivity.merge_thin_bins). Totals hold at about
+# 2,300 from 1 to 100; from 200 up the merges cascade back towards one bin below 0.1.
+min_reviewed = 50
+# By band and half-year (April to September, October to March); by calendar month in the tropics.
+tropical_bands = ["-15to0", "0to15"]
+summer_half_months = [4, 5, 6, 7, 8, 9]
+# The pass criterion:
+# "holds", with the misses added back the 90% interval of the annual amplitude stays above zero and
+# the month of maximum holds within 1.5 months ([robust] holds_level, phase_tolerance_months).
+# Computed beside it: "half_interval", the amplitude moves less than its 95% half-interval, and
+# "share_of_range", less than share_of_range of the amplitude (the two earlier candidates).
+# Tightened: "holds" also needs the
+# amplitude with the misses to keep at least min_amplitude_ratio of its value without them, the
+# ratio of point amplitudes, a ratio at the threshold passing. On the export of 1 November the
+# misses took -60to-45 to 28% of its amplitude and the two conditions alone passed it.
+criterion = "holds"
+min_amplitude_ratio = 0.5
+share_of_range = 0.20
+
+[synthetic]
+# Null draws in the synthetic suite. Its verdicts are rejection rates over replicates, and 1,000 draws
+# resolve a p-value far finer than any level used; at the real-data default of 10,000 a case of
+# 200 replicates would take more than a day. run_suite.py --null-draws overrides it.
+null_draws = 1000
+
+[rain]
+# The control for rain: IMERG Final V07, 2024, the mean over about 35 km in the half hour.
+# Candidate thresholds, all computed in stage 8g; 0 means any rain (rain_mean > 0).
+year = 2024
+field = "rain_mean"
+thresholds_mm_h = [0.0, 1.0, 3.0, 10.0]
+threshold_mm_h = 0.0
+
+[mld]
+# The reprocessed stream is primary.
+fields = ["mld_rep_m", "mld_nrt_m", "mld_clim_m"]
+
+[climate]
+# Years and climate state. The index files under data/external/, each refused unless it
+# matches its provenance sidecar. Named here, not picked by date, so a refetch changes the config
+# hash and the stages rerun.
+roni_file = "roni_20261113T091105Z.data"
+dmi_file = "dmi_20261113T091105Z.data"
+# El Nino and La Nina at plus or minus 0.5 C on the RONI, per month. NOAA's convention
+# counts a value at the threshold (>= +0.5, <= -0.5); its five-season persistence rule is not applied.
+enso_threshold_c = 0.5
+enso_inclusive = true
+# IOD positive above +0.4 C and negative below -0.4 C on the Dipole Mode
+# Index, per month, the Bureau of Meteorology threshold; strictly above and below.
+iod_threshold_c = 0.4
+iod_inclusive = false
+# Open: the Indian Ocean centers for the IOD description are those with most of their cells
+# in these IHO World Seas v3 polygons.
+indian_ocean_seas = ["Indian Ocean", "Arabian Sea", "Bay of Bengal", "Andaman or Burma Sea",
+                     "Laccadive Sea", "Mozambique Channel", "Great Australian Bight", "Timor Sea"]
+
+# One table per candidate that is not the baseline. "set" maps "table.key" to the candidate value.
+# Stage 8d's variant runner applies each to the baseline alone. Candidates that every run already
+# computes (both test forms, both percentiles, every rain threshold, both misses criteria, both timing
+# minimums) are listed too, so the table matches the spec, and the runner reads them from the
+# baseline's own tables.
+
+[variants.robust_form_shuffle]
+# the harmonic model is the baseline; shuffle is a reported comparison
+choice = "Robust-test form"
+set = { "robust.gate_form" = "shuffle" }
+
+[variants.robust_p95]
+choice = "Robust-test percentile"
+set = { "robust.percentile" = 95 }
+
+[variants.panel_balanced]
+choice = "Panel"
+set = { "panel.balanced" = true }
+
+[variants.platforms_s1a]
+choice = "Platforms"
+set = { "panel.platforms" = ["s1a"] }
+
+[variants.wind_sar]
+choice = "Wind field"
+set = { "wind.field" = "sar_offset_removed" }
+
+[variants.d_global]
+choice = "d curves"
+set = { "detectability.curves" = "global" }
+
+[variants.d_cells10]
+choice = "d curves"
+set = { "detectability.expectation_cell_deg" = 10 }
+
+[variants.d_max1]
+choice = "d scale"
+set = { "detectability.scale" = "max1" }
+
+[variants.d_bootstrap]
+choice = "d uncertainty"
+set = { "detectability.uncertainty" = "bootstrap" }
+
+[variants.d_one_pass]
+# the joint fit is the baseline; the one pass is a sensitivity test
+choice = "d estimator"
+set = { "detectability.estimator" = "one_pass" }
+
+[variants.centers_4d]
+# annual_mean_corrected is the baseline; 4d is the comparison
+choice = "Centers rule"
+set = { "centers.rule" = "4d" }
+
+[variants.timing_min50]
+choice = "Timing map, minimum positives per cell"
+set = { "timing.min_positives" = 50 }
+
+[variants.misses_half_interval]
+choice = "Misses, pass criterion"
+set = { "misses.criterion" = "half_interval" }
+
+[variants.misses_share20]
+choice = "Misses, pass criterion"
+set = { "misses.criterion" = "share_of_range" }
+
+[variants.rain_1]
+choice = "Rain threshold"
+set = { "rain.threshold_mm_h" = 1.0 }
+
+[variants.rain_3]
+choice = "Rain threshold"
+set = { "rain.threshold_mm_h" = 3.0 }
+
+[variants.rain_10]
+choice = "Rain threshold"
+set = { "rain.threshold_mm_h" = 10.0 }
